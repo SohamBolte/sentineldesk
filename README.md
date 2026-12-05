@@ -6,6 +6,15 @@
 - 🤝 **ML / RAG teams, start here:** [docs/CONTRACT.md](docs/CONTRACT.md)
 - 🔌 Gateway API types: [docs/api-types.ts](docs/api-types.ts) · live OpenAPI at `http://localhost:8080/docs`
 
+## 🟢 Live demo
+
+| | URL |
+|---|---|
+| **Operator console** | https://sentineldesk-kappa.vercel.app |
+| **Backend API** (OpenAPI docs at `/docs`) | https://sentineldesk-api.vercel.app |
+
+Hosted on Vercel as a **lite** build: the same gateway, ML classifier, escalation gate and Gemini generator run in one serverless function, with a pre-fitted TF-IDF index over the 22,850-ticket knowledge base instead of the e5 + FAISS dense retriever (too large for Vercel functions). Tickets live in memory, so they reset when the function restarts, and the first request after idle takes ~10 s. Click **Create**, pick a sample, and open the **AI draft** tab.
+
 ## Repo layout
 
 ```
@@ -48,7 +57,17 @@ Services fall back to stubs when real models are missing, so the full flow alway
 - ML: TF-IDF baseline if `research/ml/artifacts/model.joblib` exists (`python scripts/train_baseline.py`), else a keyword heuristic
 - RAG: TF-IDF over `data/kb_train.csv` if present (set `KB_LIMIT=5000` for fast startup), else a 10-ticket fixture; template drafter
 
-## Deploy to GCP
+## Deploy to Vercel (lite)
+
+```bash
+python scripts/build_vercel_api.py                  # bundles services + TF-IDF index into build/vercel-api/
+cd build/vercel-api && vercel env add GEMINI_API_KEY production && vercel deploy --prod --yes
+cd ../../web && vercel deploy --prod --yes --build-env NEXT_PUBLIC_API_URL=https://<your-api>.vercel.app
+```
+
+Wiring lives in [deploy/vercel/entry.py](deploy/vercel/entry.py); no service code is changed.
+
+## Deploy to GCP (full system)
 
 ```bash
 brew install --cask google-cloud-sdk && gcloud auth login && gcloud auth application-default login
